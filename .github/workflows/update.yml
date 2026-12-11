@@ -9,11 +9,21 @@ concurrency: {group: pages, cancel-in-progress: false}
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: {name: github-pages, url: "${{ steps.deploy.outputs.page_url }}"}
+    environment: {name: github-pages, url: "${{ steps.deploy2.outputs.page_url || steps.deploy.outputs.page_url }}"}
     steps:
       - uses: actions/checkout@v4
       - run: python3 update.py
+      # Un nom de paquet par tentative : une relance (« Re-run ») ne crée plus de doublon.
       - uses: actions/upload-pages-artifact@v3
-        with: {path: .}
+        with: {path: ., name: "site-${{ github.run_attempt }}"}
       - id: deploy
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+        with: {artifact_name: "site-${{ github.run_attempt }}"}
+      # Incident passager chez GitHub : on attend une minute et on réessaie une fois.
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with: {artifact_name: "site-${{ github.run_attempt }}"}
