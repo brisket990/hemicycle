@@ -39,6 +39,8 @@ def txt(x):
 
 def download(url):
     print(f"Téléchargement {url}")
+    if os.environ.get("GITHUB_ACTIONS"):
+        print(f"::notice::Téléchargement de {url}")
     req = urllib.request.Request(url, headers={"User-Agent": "hemicycle-local/1.0"})
     tmp = tempfile.TemporaryFile()
     with urllib.request.urlopen(req, timeout=600) as r:
@@ -389,6 +391,8 @@ if __name__ == "__main__":
         main()
     except Exception as e:
         print(f"Erreur : {e}", file=sys.stderr)
+        if os.environ.get("GITHUB_ACTIONS"):
+            print(f"::error::{type(e).__name__} : {e}")
         print("Si l'URL a changé, vérifiez-la sur data.assemblee-nationale.fr et passez-la via "
               "AN_URL_SCRUTINS / AN_URL_ACTEURS.", file=sys.stderr)
         sys.exit(1)
