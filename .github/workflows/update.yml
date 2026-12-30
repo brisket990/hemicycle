@@ -8,7 +8,7 @@ permissions: {contents: read, pages: write, id-token: write}
 concurrency: {group: pages, cancel-in-progress: false}
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: {name: github-pages, url: "${{ steps.deploy2.outputs.page_url || steps.deploy.outputs.page_url }}"}
     steps:
       - uses: actions/checkout@v4

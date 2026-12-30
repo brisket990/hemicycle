@@ -37,13 +37,26 @@ def txt(x):
     return x or ""
 
 
+def ouvrir(url, timeout):
+    """urlopen avec 4 essais espacés (le site de l'Assemblée a parfois des coupures passagères)."""
+    import time
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) hemicycle/1.0"})
+    for essai in range(4):
+        try:
+            return urllib.request.urlopen(req, timeout=timeout)
+        except Exception as e:
+            if essai == 3:
+                raise RuntimeError(f"{url} inaccessible après 4 essais : {e}") from e
+            notice(f"Essai {essai + 1} échoué pour {url} ({e}), nouvel essai dans {30 * (essai + 1)} s")
+            time.sleep(30 * (essai + 1))
+
+
 def download(url):
     print(f"Téléchargement {url}")
     if os.environ.get("GITHUB_ACTIONS"):
         print(f"::notice::Téléchargement de {url}")
-    req = urllib.request.Request(url, headers={"User-Agent": "hemicycle-local/1.0"})
     tmp = tempfile.TemporaryFile()
-    with urllib.request.urlopen(req, timeout=600) as r:
+    with ouvrir(url, 600) as r:
         while True:
             chunk = r.read(1 << 20)
             if not chunk:
@@ -311,8 +324,7 @@ def enrich_amendements(details):
 
 def load_plan():
     """Plan officiel des sièges : extrait le dessin SVG de la page « Situez votre député »."""
-    req = urllib.request.Request(URL_PLAN, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) hemicycle/1.0"})
-    with urllib.request.urlopen(req, timeout=120) as r:
+    with ouvrir(URL_PLAN, 120) as r:
         page = r.read().decode("utf-8", "replace")
     i = page.find("<svg")
     j = page.find("</svg>", i)
